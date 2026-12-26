@@ -53,160 +53,19 @@ button, .button {
   box-sizing: border-box;
 }
 button { background: #dbeafe; color: #174ea6; }
-iframe { width: 100%; height: 280px; border: 0; }
-</style>
-</head>
-<body>
-<header>
-  <h1>GPS Smartwatch</h1>
-  <p>Smartwatch for Blind People</p>
-</header>
-
-<main>
-<section class="card">
-  <h2>Watch Location</h2>
-  <p id="status" class="status">Waiting for GPS data...</p>
-  <p class="small" id="updated">Not updated yet</p>
-
-  <div class="grid">
-    <div>
-      <p class="small">Latitude</p>
-      <strong id="lat">--</strong>
-    </div>
-    <div>
-      <p class="small">Longitude</p>
-      <strong id="lon">--</strong>
-    </div>
-  </div>
-
-  <p>GPS satellites: <strong id="sats">--</strong></p>
-  <a id="maps" class="button" href="https://maps.google.com/"
-     target="_blank" rel="noopener">Open Google Maps</a>
-  <button onclick="loadLocation()">Refresh Location</button>
-</section>
-
-<section class="card">
-  <h2>Map</h2>
-  <iframe id="map" title="Watch location map"
-    src="about:blank" loading="lazy"></iframe>
-  <p class="small">Map displays the latest reported GPS position.</p>
-</section>
-</main>
-
-<script>
-// Enter your ThingSpeak Channel ID below.
-const CHANNEL_ID = "3629449";
-
-async function loadLocation() {
-  const status = document.getElementById("status");
-  status.textContent = "Loading location...";
-
-  try {
-    const url =
-      `https://api.thingspeak.com/channels/${3629449}/feeds.json?results=1`;
-
-    const response = await fetch(url, { cache: "no-store" });
-    if (!response.ok) throw new Error("Channel could not be loaded");
-
-    const data = await response.json();
-    const feed = data.feeds && data.feeds[0];
-
-    if (!feed || feed.field1 == null || feed.field2 == null) {
-      throw new Error("No GPS data received yet");
-    }
-
-    const lat = Number(feed.field1);
-    const lon = Number(feed.field2);
-
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
-        lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      throw new Error("Invalid coordinates");
-    }
-
-    document.getElementById("lat").textContent = lat.toFixed(6);
-    document.getElementById("lon").textContent = lon.toFixed(6);
-    document.getElementById("sats").textContent = feed.field3 ?? "--";
-
-    document.getElementById("maps").href =
-      `https://www.google.com/maps?q=${lat},${lon}`;
-
-    const d = 0.005;
-    const bbox = [lon-d, lat-d, lon+d, lat+d].join("%2C");
-    document.getElementById("map").src =
-      `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
-
-    const time = new Date(feed.created_at);
-    document.getElementById("updated").textContent =
-      "Last update: " + time.toLocaleString();
-
-    const age = (Date.now() - time.getTime()) / 1000;
-    status.textContent = age > 90
-      ? "Location may be outdated"
-      : "GPS data received";
-  } catch (error) {
-    status.textContent = error.message;
-  }
-}
-
-loadLocation();
-setInterval(loadLocation, 20000);
-</script>
-</body>
-</html><!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smartwatch GPS Tracker</title>
-<style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #eef3f8;
-  color: #172b4d;
-}
-header {
-  background: #10243a;
-  color: white;
-  padding: 22px 15px;
-  text-align: center;
-}
-header p { color: #cbd5e1; }
-main { max-width: 600px; margin: auto; padding: 16px; }
-.card {
-  background: white;
-  border-radius: 16px;
-  padding: 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 3px 12px #0001;
-}
-.status { color: #b45309; font-weight: bold; }
-.grid { display: flex; gap: 10px; }
-.grid div {
-  flex: 1;
-  min-width: 0;
-  background: #f1f5f9;
-  padding: 12px;
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-.small { color: #64748b; font-size: 13px; }
-button, .button {
+#viewer-access { margin-top: 12px; }
+#viewer-passphrase {
   display: block;
   width: 100%;
-  padding: 14px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 10px;
-  background: #1769e0;
-  color: white;
-  text-align: center;
-  font-size: 16px;
-  font-weight: bold;
-  text-decoration: none;
   box-sizing: border-box;
+  margin-top: 4px;
+  padding: 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: inherit;
+  font: inherit;
 }
-button { background: #dbeafe; color: #174ea6; }
 iframe { width: 100%; height: 280px; border: 0; }
 </style>
 </head>
@@ -219,7 +78,7 @@ iframe { width: 100%; height: 280px; border: 0; }
 <main>
 <section class="card">
   <h2>Watch Location</h2>
-  <p id="status" class="status">Waiting for GPS data...</p>
+  <p id="status" class="status" role="status">Enter the viewer passphrase to see the watch location.</p>
   <p class="small" id="updated">Not updated yet</p>
 
   <div class="grid">
@@ -236,7 +95,13 @@ iframe { width: 100%; height: 280px; border: 0; }
   <p>GPS satellites: <strong id="sats">--</strong></p>
   <a id="maps" class="button" href="https://maps.google.com/"
      target="_blank" rel="noopener">Open Google Maps</a>
-  <button onclick="loadLocation()">Refresh Location</button>
+  <form id="location-form">
+    <div id="viewer-access">
+      <label class="small" for="viewer-passphrase">Viewer passphrase</label>
+      <input id="viewer-passphrase" type="password" autocomplete="off">
+    </div>
+    <button type="submit">Refresh Location</button>
+  </form>
 </section>
 
 <section class="card">
@@ -248,61 +113,102 @@ iframe { width: 100%; height: 280px; border: 0; }
 </main>
 
 <script>
-// Enter your ThingSpeak Channel ID below.
-const CHANNEL_ID = "3629449";
+const locationPath = "/.netlify/functions/location";
+const locationEndpoint = window.location.origin === "https://spandankhurpe9-design.github.io"
+  ? `https://smartwatch-gps.netlify.app${locationPath}`
+  : locationPath;
+const statusMessage = document.getElementById("status");
+const viewerAccess = document.getElementById("viewer-access");
+const passphraseInput = document.getElementById("viewer-passphrase");
+let viewerPassphrase = "";
+let loadingLocation = false;
+let hasLocation = false;
+
+function clearLocation() {
+  hasLocation = false;
+  document.getElementById("lat").textContent = "--";
+  document.getElementById("lon").textContent = "--";
+  document.getElementById("sats").textContent = "--";
+  document.getElementById("updated").textContent = "Not updated yet";
+  document.getElementById("maps").href = "https://maps.google.com/";
+  document.getElementById("map").src = "about:blank";
+}
 
 async function loadLocation() {
-  const status = document.getElementById("status");
-  status.textContent = "Loading location...";
+  if (loadingLocation || !viewerPassphrase) return;
+  loadingLocation = true;
+  statusMessage.textContent = "Loading location...";
 
   try {
-    const url =
-      `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?results=1`;
+    const login = new TextEncoder().encode(`watch:${viewerPassphrase}`);
+    const response = await fetch(locationEndpoint, {
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      headers: { Authorization: `Basic ${btoa(String.fromCharCode(...login))}` }
+    });
+    const data = await response.json().catch(() => null);
 
-    const response = await fetch(url, { cache: "no-store" });
-    if (!response.ok) throw new Error("Channel could not be loaded");
-
-    const data = await response.json();
-    const feed = data.feeds && data.feeds[0];
-
-    if (!feed || feed.field1 == null || feed.field2 == null) {
-      throw new Error("No GPS data received yet");
+    if (response.status === 401) {
+      viewerPassphrase = "";
+      viewerAccess.hidden = false;
+      clearLocation();
+      throw new Error("Viewer access was denied. Check the passphrase and try again.");
+    }
+    if (!response.ok) {
+      throw new Error(data?.error || "GPS service is unavailable. Try refreshing in a moment.");
     }
 
-    const lat = Number(feed.field1);
-    const lon = Number(feed.field2);
-
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
-        lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      throw new Error("Invalid coordinates");
+    const lat = data?.latitude;
+    const lon = data?.longitude;
+    const time = new Date(data?.updatedAt ?? "");
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(time.getTime())) {
+      throw new Error("The GPS service did not return a complete location.");
     }
 
     document.getElementById("lat").textContent = lat.toFixed(6);
     document.getElementById("lon").textContent = lon.toFixed(6);
-    document.getElementById("sats").textContent = feed.field3 ?? "--";
-
+    document.getElementById("sats").textContent = data.satellites ?? "--";
+    document.getElementById("updated").textContent = "Last update: " + time.toLocaleString();
     document.getElementById("maps").href =
       `https://www.google.com/maps?q=${lat},${lon}`;
 
     const d = 0.005;
     const bbox = [lon-d, lat-d, lon+d, lat+d].join("%2C");
-    document.getElementById("map").src =
+    const map = document.getElementById("map");
+    const mapUrl =
       `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
+    if (map.src !== mapUrl) map.src = mapUrl;
 
-    const time = new Date(feed.created_at);
-    document.getElementById("updated").textContent =
-      "Last update: " + time.toLocaleString();
-
+    viewerAccess.hidden = true;
+    hasLocation = true;
     const age = (Date.now() - time.getTime()) / 1000;
-    status.textContent = age > 90
+    statusMessage.textContent = age > 90
       ? "Location may be outdated"
       : "GPS data received";
   } catch (error) {
-    status.textContent = error.message;
+    const message = error instanceof TypeError
+      ? "Could not reach the GPS service. Check your connection or try again after the Netlify backend is online."
+      : error.message;
+    statusMessage.textContent = hasLocation
+      ? message + " Showing the last received location."
+      : message;
+  } finally {
+    loadingLocation = false;
   }
 }
 
-loadLocation();
+document.getElementById("location-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (loadingLocation) return;
+  const enteredPassphrase = passphraseInput.value.trim();
+  if (enteredPassphrase) {
+    viewerPassphrase = enteredPassphrase;
+    passphraseInput.value = "";
+  }
+  if (viewerPassphrase) loadLocation();
+  else passphraseInput.focus();
+});
 setInterval(loadLocation, 20000);
 </script>
 </body>
